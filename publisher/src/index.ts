@@ -1,26 +1,21 @@
 import { fromHono } from "chanfana";
 import { Hono } from "hono";
-import { TaskCreate } from "./endpoints/taskCreate";
-import { TaskDelete } from "./endpoints/taskDelete";
-import { TaskFetch } from "./endpoints/taskFetch";
-import { TaskList } from "./endpoints/taskList";
+import { DLQDelete } from "./endpoints/dlqDelete";
+import { DLQList } from "./endpoints/dlqList";
+import { DLQReplay } from "./endpoints/dlqReplay";
+import { MessageEnqueueQueue } from "./endpoints/messageEnqueueQueue";
+import { MessageEnqueueTopic } from "./endpoints/messageEnqueueTopic";
 
-// Start a Hono app
 const app = new Hono<{ Bindings: Env }>();
+const openapi = fromHono(app, { docs_url: "/" });
 
-// Setup OpenAPI registry
-const openapi = fromHono(app, {
-	docs_url: "/",
-});
+// Message endpoints
+openapi.post("/api/messages/topic", MessageEnqueueTopic);
+openapi.post("/api/messages/queue", MessageEnqueueQueue);
 
-// Register OpenAPI endpoints
-openapi.get("/api/tasks", TaskList);
-openapi.post("/api/tasks", TaskCreate);
-openapi.get("/api/tasks/:taskSlug", TaskFetch);
-openapi.delete("/api/tasks/:taskSlug", TaskDelete);
+// DLQ management endpoints
+openapi.get("/api/dlq", DLQList);
+openapi.post("/api/dlq/:messageId/replay", DLQReplay);
+openapi.delete("/api/dlq/:messageId", DLQDelete);
 
-// You may also register routes for non OpenAPI directly on Hono
-// app.get('/test', (c) => c.text('Hono!'))
-
-// Export the Hono app
 export default app;
